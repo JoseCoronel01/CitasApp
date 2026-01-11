@@ -1,0 +1,151 @@
+﻿@page "/horarios"
+@using BibliotecaClases.Entities;
+@using CitasApp.Services;
+@inject HorarioService HorarioService;
+@rendermode InteractiveServer
+
+<h3>Horarios</h3>
+
+<div class="divSelectPro">
+    <select class="form-control" @onchange="OnProfesionalSelectionChanged">
+        <option value="0">Seleccione un profesional...</option>
+        @if (profesionales != null)
+        {
+            @foreach (var pro in profesionales)
+            {
+                <option value="@pro.Id">@pro.Nombre @pro.Apellido @pro.Especialidad.Descripcion</option>
+            }
+        }
+    </select>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Hora</th>
+                <th>Lunes</th>
+                <th>Martes</th>
+                <th>Miércoles</th>
+                <th>Jueves</th>
+                <th>Viernes</th>
+                <th>Sábado</th>
+                <th>Domingo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int hour = 7; hour <= 20; hour++)
+            {
+                <tr>
+                    <td>@($"{hour:00}:00")</td>
+                    @for (int day = 1; day <= 7; day++)
+                    {
+                        int currentDay = day;
+                        int currentHour = hour;
+                        <td class="@GetCellClass(day, hour, out Horario_) horario-cell position-relative" @onclick="() => ToggleHorario(currentDay, currentHour)">
+                            @if (IsLoading(currentDay, currentHour))
+                            {
+                                <div class="position-absolute top-50 start-50 translate-middle">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Horario>? horarios = null;
+    private Horario? Horario_ = null;
+    private (int day, int hour)? loadingCell = null;
+    private List<Profesional>? profesionales = null;
+    private int _proId = 0;
+
+    protected override void OnInitialized()
+    {
+        LoadProfesionales();
+    }
+
+    private void LoadProfesionales()
+    {
+        profesionales = HorarioService.GetProfesionales();
+    }
+
+    private void LoadHorarios(int profesionalId)
+    {
+        horarios = HorarioService.GetHorarioByProfesionalAsync(profesionalId);
+    }
+
+    private async Task OnProfesionalSelectionChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int profesionalId))
+        {
+            if (profesionalId > 0)
+            {
+                LoadHorarios(profesionalId);
+                _proId = profesionalId;
+                await Task.Delay(100);
+                StateHasChanged();
+            }
+        }
+    }
+
+    private Horario? GetHorario(int day, int hour)
+    {
+        Horario_ = horarios?.FirstOrDefault(h => 
+            h.DiaSemana == day && 
+            h.HoraInicio.Hours <= hour && 
+            h.HoraFin.Hours > hour);
+        return Horario_;
+    }
+
+    private string GetCellClass(int day, int hour, out Horario? horario)
+    {
+        horario = GetHorario(day, hour);
+        return horario?.Estatus == 1 ? "horario-active" : "horario-inactive";
+    }
+
+    private bool IsLoading(int day, int hour) => loadingCell?.day == day && loadingCell?.hour == hour;
+
+    private void ToggleHorario(int day, int hour)
+    {
+        loadingCell = (day, hour);
+        StateHasChanged();
+
+        try
+        {
+            Horario? existingHorario = null;
+            GetCellClass(day, hour, out existingHorario);
+
+            if (existingHorario != null)
+            {
+                existingHorario.Estatus = existingHorario.Estatus == 1 ? (byte)0 : (byte)1;
+                HorarioService.UpdateAsync(existingHorario);
+            }
+            else
+            {
+                var newHorario = new Horario
+                {
+                    ProfesionalId = 1,
+                    DiaSemana = day,
+                    HoraInicio = TimeSpan.FromHours(hour),
+                    HoraFin = TimeSpan.FromHours(hour + 1),
+                    Estatus = 1
+                };
+                HorarioService.CreateAsync(newHorario);
+            }
+
+            LoadHorarios(_proId);
+        }
+        finally
+        {
+            loadingCell = null;
+            StateHasChanged();
+        }
+    }
+}

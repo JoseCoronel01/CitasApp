@@ -1,0 +1,20 @@
+﻿.horario-cell {
+    cursor: pointer;
+    min-height: 40px;
+    position: relative;
+}
+
+.horario-active {
+    background-color: green;
+}
+
+.horario-inactive {
+    background-color: white;
+}
+
+.divSelectPro {
+    position: relative;
+    display: inline-block;
+    width: 600px;
+    margin-bottom: 10px;
+}

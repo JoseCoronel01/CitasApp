@@ -1,0 +1,109 @@
+@page "/profesionales/{id:int}"
+@using BibliotecaClases.Entities
+@using CitasApp.Services
+@inject ProfesionalService ProfesionalService
+@inject EspecialidadService EspecialidadService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<div class="card">
+    <div class="card-header">
+        <h3>@(Id == 0 ? "Nuevo" : "Editar")</h3>
+    </div>
+    <div class="card-body">
+        <EditForm Model="@profesional" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">Nombre</label>
+                <InputText class="form-control" @bind-Value="profesional.Nombre" />
+                <ValidationMessage For="@(() => profesional.Nombre)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Apellido</label>
+                <InputText class="form-control" @bind-Value="profesional.Apellido" />
+                <ValidationMessage For="@(() => profesional.Apellido)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">DNI</label>
+                <InputText class="form-control" @bind-Value="profesional.Dni" />
+                <ValidationMessage For="@(() => profesional.Dni)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Especialidad</label>
+                <InputSelect class="form-control" @bind-Value="profesional.EspecialidadId">
+                    <option value="0">Seleccione una especialidad...</option>
+                    @if (especialidades != null)
+                    {
+                        @foreach (var especialidad in especialidades)
+                        {
+                            <option value="@especialidad.Id">@especialidad.Nombre</option>
+                        }
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => profesional.EspecialidadId)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Teléfono</label>
+                <InputText class="form-control" @bind-Value="profesional.Telefono" />
+                <ValidationMessage For="@(() => profesional.Telefono)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <InputText class="form-control" @bind-Value="profesional.Email" />
+                <ValidationMessage For="@(() => profesional.Email)" />
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <button type="button" class="btn btn-secondary" @onclick="() => Cancelar()">Cancelar</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Profesional profesional = new();
+    private List<Especialidad>? especialidades;
+
+    protected override async Task OnInitializedAsync()
+    {
+        especialidades = await EspecialidadService.GetEspecialidadesAsync();
+
+        if (Id != 0)
+        {
+            var loadedProfesional = await ProfesionalService.GetProfesionalByIdAsync(Id);
+            if (loadedProfesional != null)
+            {
+                profesional = loadedProfesional;
+            }
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (Id == 0)
+        {
+            await ProfesionalService.CreateProfesionalAsync(profesional);
+        }
+        else
+        {
+            await ProfesionalService.UpdateProfesionalAsync(profesional);
+        }
+        NavigationManager.NavigateTo("/profesionales", true);
+    }
+
+    private void Cancelar()
+    {
+        NavigationManager.NavigateTo("/profesionales", true);
+    }
+}

@@ -1,0 +1,57 @@
+@page "/estados-cita"
+@using BibliotecaClases.Entities
+@using CitasApp.Services
+@inject EstadoCitaService EstadoCitaService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Estados de cita</h3>
+    </div>
+
+    @if (estados_cita == null)
+    {
+        <p>Cargando...</p>
+    }
+    else if (!estados_cita.Any())
+    {
+        <p>No hay registros.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var estado in estados_cita)
+                    {
+                        <tr>
+                            <td>@estado.Nombre</td>
+                            <td>@estado.Descripcion</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<EstadoCita>? estados_cita = null;
+
+    protected override void OnInitialized()
+    {
+        LoadEstadosCita();
+    }
+
+    private void LoadEstadosCita()
+    {
+        estados_cita = EstadoCitaService.GetEstadosCita();
+    }
+}

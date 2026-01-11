@@ -1,0 +1,233 @@
+@page "/citas"
+@using BibliotecaClases.Entities;
+@using CitasApp.Services;
+@inject CitaService CitaService;
+@inject HorarioService HorarioService;
+@inject NavigationManager NavigationManager;
+@rendermode InteractiveServer
+
+<h3>Citas</h3>
+
+<Alert Type="@alertType" Message="@alertMessage" Show="@showAlert" ShowChanged="@((value) => showAlert = value)" />
+
+<div class="divNav">
+    <select class="form-control" @onchange="OnProfesionalSelectionChanged">
+        <option value="0">Seleccione un profesional...</option>
+        @if (profesionales != null)
+        {
+            @foreach (var pro in profesionales)
+            {
+                <option value="@pro.Id">@pro.Nombre @pro.Apellido @pro.Especialidad.Descripcion</option>
+            }
+        }
+    </select>
+</div>
+
+<div class="divNav">
+    <select class="form-control" @onchange="OnPacientesSelectionChanged">
+        <option value="0">Seleccione un paciente...</option>
+        @if (pacientes != null)
+        {
+            @foreach (var pac in pacientes)
+            {
+                <option value="@pac.Id">@pac.Nombre @pac.Apellido @pac.Telefono</option>
+            }
+        }
+    </select>
+</div>
+
+<div class="divNav divNavBtn">
+    <button class="btn btn-primary" @onclick="() => NuevaCita()">Nueva Cita</button>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Hora</th>
+                <th>Lunes</th>
+                <th>Martes</th>
+                <th>Miércoles</th>
+                <th>Jueves</th>
+                <th>Viernes</th>
+                <th>Sábado</th>
+                <th>Domingo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int hour = 7; hour <= 20; hour++)
+            {
+                <tr>
+                    <td>@($"{hour:00}:00")</td>
+                    @for (int day = 1; day <= 7; day++)
+                    {
+                        int currentDay = day;
+                        int currentHour = hour;
+                        <td class="@GetCellClass(day, hour, out Cita_) cita-cell position-relative" @onclick="() => ToggleCita(currentDay, currentHour)">
+                            @if (IsLoading(currentDay, currentHour))
+                            {
+                                <div class="position-absolute top-50 start-50 translate-middle">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Cita>? citas = null;
+    private Cita? Cita_ = null;
+    private (int day, int hour)? loadingCell = null;
+    private List<Profesional>? profesionales = null;
+    private int _proId = 0;
+    private List<Paciente>? pacientes = null;
+    private int _pacId = 0;
+    private List<Horario>? horarios = null;
+    private bool showAlert;
+    private string alertType = "warning";
+    private string alertMessage = "";
+
+    protected override void OnInitialized()
+    {
+        LoadProfesionales();
+        LoadPacientes();
+    }
+
+    private void LoadProfesionales()
+    {
+        profesionales = CitaService.GetProfesionales();
+    }
+
+    private void LoadPacientes()
+    {
+        pacientes = CitaService.GetPacientes();
+    }
+
+    private void LoadCitas(int profesionalId, int pacienteId)
+    {
+        citas = CitaService.GetCitasAsync(profesionalId, pacienteId);
+        StateHasChanged();
+    }
+
+    private async Task OnProfesionalSelectionChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int profesionalId))
+        {
+            if (profesionalId > 0)
+            {
+                _proId = profesionalId;
+                horarios = HorarioService.GetHorarioByProfesionalAsync(profesionalId);
+                await Task.Delay(100);
+            }
+        }
+    }
+
+    private async Task OnPacientesSelectionChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int pacienteId))
+        {
+            if (pacienteId > 0)
+            {
+                _pacId = pacienteId;
+                LoadCitas(_proId, _pacId);
+                await Task.Delay(100);
+                StateHasChanged();
+            }
+        }
+    }
+
+    private Cita? GetCita(int day, int hour)
+    {
+        Cita_ = citas?.FirstOrDefault(h =>
+            h.Fecha.DayOfWeek == obtenerDiaSem(day) &&
+            h.HoraInicio.Hours <= hour &&
+            h.HoraFin.Hours > hour);
+        return Cita_;
+    }
+
+    private DayOfWeek obtenerDiaSem(int dia)
+    {
+        switch (dia)
+        {
+            case 1: { return DayOfWeek.Monday; }
+            case 2: { return DayOfWeek.Tuesday; }
+            case 3: { return DayOfWeek.Wednesday; }
+            case 4: { return DayOfWeek.Thursday; }
+            case 5: { return DayOfWeek.Friday; }
+            case 6: { return DayOfWeek.Saturday; }
+            case 7: { return DayOfWeek.Sunday; }
+        }
+        return DayOfWeek.Sunday;
+    }
+
+    private string GetCellClass(int day, int hour, out Cita? cita)
+    {
+        cita = GetCita(day, hour);
+        if (cita == null)
+        {
+            var horario = horarios?.FirstOrDefault(h => 
+                h.DiaSemana == day && 
+                h.HoraInicio.Hours <= hour && 
+                h.HoraFin.Hours > hour);
+
+            return horario?.Estatus == 1 ? "horario-disponible" : "default";
+        }
+
+        switch (cita.EstadoId)
+        {
+            case 1:
+                return "programada";
+            case 2:
+                return "confirmada";
+            case 3:
+                return "completada";
+            case 4:
+                return "cancelada";
+            case 5:
+                return "reprogramada";
+            default:
+                return "default";
+        }
+    }
+
+    private bool IsLoading(int day, int hour) => loadingCell?.day == day && loadingCell?.hour == hour;
+
+    private void ToggleCita(int day, int hour)
+    {
+        loadingCell = (day, hour);
+        StateHasChanged();
+
+        try
+        {
+            Cita? existingCita = null;
+            GetCellClass(day, hour, out existingCita);
+
+            if (existingCita != null)
+                NavigationManager.NavigateTo($"/citas/create/{_proId}/{_pacId}/{existingCita.Id}");
+        }
+        finally
+        {
+            loadingCell = null;
+            StateHasChanged();
+        }
+    }
+
+    private void NuevaCita()
+    {
+        if (_proId == 0 || _pacId == 0)
+        {
+            alertType = "warning";
+            alertMessage = "Por favor, seleccione un profesional y un paciente antes de crear una nueva cita.";
+            showAlert = true;
+            return;
+        }
+
+        NavigationManager.NavigateTo($"/citas/create/{_proId}/{_pacId}/0");
+    }
+}

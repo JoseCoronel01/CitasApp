@@ -1,0 +1,89 @@
+@page "/profesionales"
+@using BibliotecaClases.Entities
+@using CitasApp.Services
+@inject ProfesionalService ProfesionalService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Profesionales</h3>
+    </div>
+    <div>
+        <button class="btn btn-primary" @onclick="() => NuevoRegistro()">Nuevo</button>
+    </div>
+
+    @if (profesionales == null)
+    {
+        <p>Cargando...</p>
+    }
+    else if (!profesionales.Any())
+    {
+        <p>No hay profesionales registrados.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>DNI</th>
+                        <th>Especialidad</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var profesional in profesionales)
+                    {
+                        <tr>
+                            <td>@profesional.Nombre</td>
+                            <td>@profesional.Apellido</td>
+                            <td>@profesional.Dni</td>
+                            <td>@(profesional.Especialidad?.Nombre ?? "-")</td>
+                            <td>@profesional.Telefono</td>
+                            <td>@profesional.Email</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary me-2" @onclick="() => EditarRegistro(profesional.Id)">Editar</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => DeleteProfesional(profesional.Id)">Eliminar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Profesional>? profesionales = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProfesionales();
+    }
+
+    private async Task LoadProfesionales()
+    {
+        profesionales = await ProfesionalService.GetLastProfesionalesAsync();
+    }
+
+    private async Task DeleteProfesional(int id)
+    {
+        await ProfesionalService.DeleteProfesionalAsync(id);
+        await LoadProfesionales();
+    }
+
+    private void NuevoRegistro()
+    {
+        NavigationManager.NavigateTo("/profesionales/0");
+    }
+
+    private void EditarRegistro(int Id)
+    {
+        NavigationManager.NavigateTo($"/profesionales/{Id}");
+    }
+}

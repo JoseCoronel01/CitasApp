@@ -1,0 +1,58 @@
+﻿.cita-cell {
+    cursor: pointer;
+    min-height: 40px;
+    position: relative;
+}
+
+.programada {
+    background-color: yellow;
+}
+
+.confirmada {
+    background-color: blue;
+}
+
+.completada {
+    background-color: red;
+}
+
+.cancelada {
+    background-color: purple;
+}
+
+.reprogramada {
+    background-color: orange;
+}
+
+.default {
+    background-color: white;
+}
+
+.divNav {
+    position: relative;
+    display: inline-block;
+    width: 600px;
+    margin-bottom: 10px;
+}
+
+.divNavBtn {
+    width: 200px;
+}
+
+.horario-disponible {
+    background-color: #e8f5e9;
+    cursor: pointer;
+}
+
+.horario-disponible:hover {
+    background-color: #c8e6c9;
+}
+
+.alert {
+    margin-bottom: 1rem;
+    border-radius: 4px;
+}
+
+.alert-dismissible {
+    padding-right: 3rem;
+}

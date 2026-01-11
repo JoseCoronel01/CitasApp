@@ -1,0 +1,57 @@
+@page "/especialidades"
+@using BibliotecaClases.Entities
+@using CitasApp.Services
+@inject EspecialidadService EspecialidadService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Especialidades</h3>
+    </div>
+
+    @if (especialidades == null)
+    {
+        <p>Cargando...</p>
+    }
+    else if (!especialidades.Any())
+    {
+        <p>No hay registros.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var estado in especialidades)
+                    {
+                        <tr>
+                            <td>@estado.Nombre</td>
+                            <td>@estado.Descripcion</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Especialidad>? especialidades = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEstadosCita();
+    }
+
+    private async Task LoadEstadosCita()
+    {
+        especialidades = await EspecialidadService.GetEspecialidadesAsync();
+    }
+}

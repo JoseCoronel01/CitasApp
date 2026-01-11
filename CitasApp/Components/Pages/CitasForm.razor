@@ -1,0 +1,146 @@
+﻿@page "/citas/create/{ProfesionalId:int}/{PacienteId:int}/{id:int}"
+@using BibliotecaClases.Entities
+@using CitasApp.Services
+@inject CitaService CitaService
+@inject EstadoCitaService EstadoCitaService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<div class="card">
+    <div class="card-header">
+        <h3>@(Cita.Id == 0 ? "Nueva Cita" : "Editar Cita")</h3>
+    </div>
+    <div class="card-body">
+        <EditForm Model="@Cita" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label for="fecha" class="form-label">Fecha</label>
+                <InputDate id="fecha" class="form-control" @bind-Value="Cita.Fecha" />
+                <ValidationMessage For="@(() => Cita.Fecha)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="horaInicio" class="form-label">Hora de Inicio</label>
+                <InputText id="horaInicio" class="form-control" @bind-Value="HoraInicioStr" />
+                <ValidationMessage For="@(() => Cita.HoraInicio)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="horaFin" class="form-label">Hora de Fin</label>
+                <InputText id="horaFin" class="form-control" @bind-Value="HoraFinStr" />
+                <ValidationMessage For="@(() => Cita.HoraFin)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="estado" class="form-label">Estado</label>
+                <InputSelect id="estado" class="form-control" @bind-Value="Cita.EstadoId">
+                    <option value="0">Seleccione un estado...</option>
+                    @if (estados != null)
+                    {
+                        @foreach (var estado in estados)
+                        {
+                            <option value="@estado.Id">@estado.Nombre</option>
+                        }
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Cita.EstadoId)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="motivo" class="form-label">Motivo</label>
+                <InputText id="motivo" class="form-control" @bind-Value="Cita.Motivo" />
+                <ValidationMessage For="@(() => Cita.Motivo)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="observaciones" class="form-label">Observaciones</label>
+                <InputTextArea id="observaciones" class="form-control" @bind-Value="Cita.Observaciones" />
+                <ValidationMessage For="@(() => Cita.Observaciones)" />
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <button type="button" class="btn btn-secondary" @onclick="() => Cancelar()">Cancelar</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [Parameter]
+    public int ProfesionalId { get; set; }
+
+    [Parameter]
+    public int PacienteId { get; set; }
+
+    private Cita Cita { get; set; } = new();
+    private List<EstadoCita>? estados;
+
+    private string HoraInicioStr
+    {
+        get => Cita.HoraInicio.ToString(@"hh\:mm");
+        set
+        {
+            if (TimeSpan.TryParse(value, out TimeSpan time))
+            {
+                Cita.HoraInicio = time;
+            }
+        }
+    }
+
+    private string HoraFinStr
+    {
+        get => Cita.HoraFin.ToString(@"hh\:mm");
+        set
+        {
+            if (TimeSpan.TryParse(value, out TimeSpan time))
+            {
+                Cita.HoraFin = time;
+            }
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        estados = EstadoCitaService.GetEstadosCita();
+
+        if (Id > 0)
+        {
+            var citas = CitaService.GetCitasAsync(ProfesionalId, PacienteId);
+            Cita = citas.FirstOrDefault(c => c.Id == Id) ?? new();
+        }
+        else
+        {
+            Cita = new Cita()
+            {
+                ProfesionalId = ProfesionalId,
+                PacienteId = PacienteId,
+                FechaRegistro = DateTime.Now                
+            };
+        }
+    }
+
+    private void Cancelar()
+    {
+        NavigationManager.NavigateTo("/citas", true);
+    }
+
+    private void HandleValidSubmit()
+    {
+        if (Cita.Id == 0)
+        {
+            CitaService.Create(Cita);
+        }
+        else
+        {
+            CitaService.Update(Cita);
+        }
+        
+        NavigationManager.NavigateTo("/citas", true);
+    }
+}

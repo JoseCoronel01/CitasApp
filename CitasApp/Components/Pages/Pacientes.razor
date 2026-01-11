@@ -1,0 +1,87 @@
+@page "/pacientes"
+@using BibliotecaClases.Entities
+@using CitasApp.Services
+@inject PacienteService PacienteService
+@inject NavigationManager NavigationManager
+@rendermode InteractiveServer
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Pacientes</h3>
+    </div>
+    <div>
+        <button class="btn btn-primary" @onclick="() => Nuevo()">Nuevo</button>
+    </div>
+
+    @if (pacientes == null)
+    {
+        <p>Cargando...</p>
+    }
+    else if (!pacientes.Any())
+    {
+        <p>No hay pacientes registrados.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>DNI</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var paciente in pacientes)
+                    {
+                        <tr>
+                            <td>@paciente.Nombre</td>
+                            <td>@paciente.Apellido</td>
+                            <td>@paciente.Dni</td>
+                            <td>@paciente.Telefono</td>
+                            <td>@paciente.Email</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" @onclick="() => Editar(paciente.Id)">Editar</button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => Eliminar(paciente.Id)">Eliminar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Paciente>? pacientes = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPacientes();
+    }
+
+    private async Task LoadPacientes()
+    {
+        pacientes = await PacienteService.GetPacientesAsync();
+    }
+
+    private async Task Eliminar(int id)
+    {
+        await PacienteService.DeletePacienteAsync(id);
+        await LoadPacientes();
+    }
+
+    private void Nuevo()
+    {
+        NavigationManager.NavigateTo("/pacientes/0");
+    }
+
+    private void Editar(int Id)
+    {
+        NavigationManager.NavigateTo($"/pacientes/{Id}");
+    }
+}
