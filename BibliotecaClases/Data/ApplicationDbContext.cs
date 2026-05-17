@@ -43,7 +43,7 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<EstadoCita>(entity =>
         {
-            entity.ToTable("estados_cita");
+            entity.ToTable("estadocitas");
             entity.HasIndex(e => e.Nombre).IsUnique();
         });
 
